@@ -1,0 +1,22 @@
+{
+  "name": "pulse-dashboard",
+  "version": "1.4.0",
+  "private": true,
+  "description": "A lightweight regional service health and latency dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "monitoring",
+    "latency",
+    "status",
+    "dashboard"
+  ],
+  "author": "Thomas Johnson",
+  "license": "MIT"
+}
