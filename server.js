@@ -121,11 +121,17 @@ async function resolveOutbound() {
   const settle = (promise) => promise.then((value) => value, () => null);
 
   const [v4, v6] = await Promise.all([
-    settle(readJson('https://v4.ipify.org?format=json').then((r) => r.ip)),
-    settle(readJson('https://v6.ipify.org?format=json').then((r) => r.ip))
+    settle(readJson('https://api.ipify.org?format=json').then((r) => r.ip)),
+    settle(readJson('https://api64.ipify.org?format=json').then((r) => r.ip))
   ]);
 
-  state.outbound = { v4: v4 || null, v6: v6 || null, checkedAt: Date.now() };
+  const isV6 = (value) => typeof value === 'string' && value.includes(':');
+
+  state.outbound = {
+    v4: typeof v4 === 'string' && !isV6(v4) ? v4 : state.outbound.v4,
+    v6: isV6(v6) ? v6 : state.outbound.v6,
+    checkedAt: Date.now()
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -220,6 +226,8 @@ function acceptUpgrade(req, socket, head) {
 
   clients.add(socket);
 
+  socket.write(encodeFrame(JSON.stringify({ type: 'status', data: statusPayload() })));
+
   socket.on('data', (buffer) => {
     // Only close frames are honoured; the channel is a one-way status feed.
     if (buffer.length && (buffer[0] & 0x0f) === 0x8) {
@@ -229,8 +237,6 @@ function acceptUpgrade(req, socket, head) {
   });
   socket.on('close', () => clients.delete(socket));
   socket.on('error', () => clients.delete(socket));
-
-  socket.write(encodeFrame(JSON.stringify({ type: 'status', data: statusPayload() })));
 }
 
 function broadcast() {
